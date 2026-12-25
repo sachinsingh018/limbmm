@@ -14,7 +14,7 @@ c = limbmm.matmul(a, b)
 You need Linux, an NVIDIA GPU (Ampere or newer) and the CUDA Toolkit, because `nvcc` compiles the kernel during the install:
 
 ```
-pip install git+https://github.com/sachinsingh018/limbmm
+pip install limbmm
 ```
 
 Set `LIMBMM_ARCH=sm_89` to pick a GPU by hand. To run the tests, clone the repo and run `pytest tests`.
