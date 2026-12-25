@@ -11,13 +11,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install the CUDA compiler
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nvidia-cuda-toolkit && nvcc --version
+        timeout-minutes: 5
+        run: | # only the compiler from NVIDIA's own repository, about 90 MB instead of the full toolkit
+          repo=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+          curl -fsS $repo/3bf863cc.pub | gpg --dearmor | sudo tee /usr/share/keyrings/nvidia-cuda.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/nvidia-cuda.gpg] $repo /" | sudo tee /etc/apt/sources.list.d/nvidia-cuda.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends cuda-nvcc-13-0 cuda-cudart-dev-13-0
+          echo "CUDA_HOME=/usr/local/cuda-13.0" >> "$GITHUB_ENV"
+          /usr/local/cuda-13.0/bin/nvcc --version
       - name: Build and check the source package
         run: |
           python -m pip install -q build twine
