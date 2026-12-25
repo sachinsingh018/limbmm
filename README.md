@@ -44,7 +44,7 @@ If your rows mix very different units, rescale them first or use ordinary matmul
 
 ## Status
 
-Early version. The first build passed all 64 of its tests on an L4. After an independent code review, the launch code, the overlap checks, the Python wrapper, the installer and the tests were changed. **This version has not been compiled or run on a GPU yet**, and the speed of the package itself has not been measured.
+Early version. The first build passed all 64 of its tests on an L4. After an independent code review, the launch code, the overlap checks, the Python wrapper, the installer and the tests were changed. This version compiles and installs with CUDA 13.0 in an automatic check, but **it has not been run on a GPU yet**, and the speed of the package itself has not been measured.
 
 ## Speed of the prototype
 
