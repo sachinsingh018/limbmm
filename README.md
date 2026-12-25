@@ -57,7 +57,7 @@ From size 512 up, use [GEMMul8](https://github.com/RIKEN-RCCS/GEMMul8), which wa
 3. Multiply and add the pieces in three 64-bit totals.
 4. Join the totals into one 128-bit integer and round once to a double.
 
-`docs/index.html` is an interactive page about this.
+See it in action: [interactive page](https://sachinsingh018.github.io/limbmm/).
 
 ## What is in here
 

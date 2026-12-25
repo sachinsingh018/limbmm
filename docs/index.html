@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Small matrix kernel</title>
+<title>limbmm: precise math on GPUs that weren’t built for it</title>
 <meta name="claude:search" content="An interactive explainer about a GPU kernel that multiplies batches of small matrices in double precision using only integer math. Readers compare its answers with ordinary math, play a step-by-step animation of the method, and explore measured speeds against cuBLAS on an NVIDIA L4. Dark plum and rose, with a tilted glowing chip and large type.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
@@ -48,7 +48,7 @@ footer{background:var(--cream);color:#2a0713}
 @media(max-width:520px){.vs{grid-template-columns:minmax(0,1fr)}.side{min-height:150px}.box{min-height:380px}.ch{height:300px}.ch button{font-size:13px}.duel{border-radius:24px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.die i{opacity:.8}}
 </style></head><body>
-<header><div class="in"><div><span class="tag">Private draft, code not released yet</span>
+<header><div class="in"><div><a class="tag" style="color:inherit" href="https://github.com/sachinsingh018/limbmm">limbmm by Sachin Singh, code on GitHub</a>
 <h1>Precise math on GPUs that weren’t built for it</h1>
 <p class="soft">A small GPU program that multiplies thousands of small matrices at high precision, using only whole-number math.</p>
 <a class="go" href="#duel">See it beat ordinary math</a></div>
