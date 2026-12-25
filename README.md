@@ -44,18 +44,26 @@ If your rows mix very different units, rescale them first or use ordinary matmul
 
 ## Status
 
-Early version. The first build passed all 64 of its tests on an L4. After an independent code review, the launch code, the overlap checks, the Python wrapper, the installer and the tests were changed. This version compiles and installs with CUDA 13.0 in an automatic check, but **it has not been run on a GPU yet**, and the speed of the package itself has not been measured.
+Early version, tested on one GPU model (NVIDIA L4, CUDA 13.0). All 52 tests pass there, including bit-for-bit comparisons with an exact integer model.
 
-## Speed of the prototype
+## Speed
 
-Measured on an NVIDIA L4 with `prototypes/sizes.cu`, the fixed-size kernels this package grew out of. TFLOPS for large batches (about 400 MB) of evenly scaled random matrices. cuBLAS is version 13.11 in its best mode.
+The installed package against `torch.bmm` (PyTorch 2.14.1) on an NVIDIA L4, with evenly scaled random matrices. TFLOPS, higher is better. "Large" batches hold about 400 MB in total, "small" ones about 17 MB.
 
-| Size | Prototype | cuBLAS | Lead |
-|---|---|---|---|
-| 32 | 0.67 | 0.37 | 1.8x |
-| 64 | 1.02 to 1.04 | 0.40 | 2.5x |
-| 128 | 0.91 to 1.00 | 0.41 | 2.2x to 2.4x |
-| 256 | 0.99 | 0.41 | 2.4x |
+| Size | Large: limbmm | Large: torch.bmm | Lead | Small batch lead |
+|---|---|---|---|---|
+| 16 | 0.31 | 0.09 | 3.5x | 1.9x |
+| 32 | 0.52 | 0.37 | 1.4x | **0.8x to 0.9x (slower)** |
+| 48 | 0.55 | 0.23 | 2.4x | 1.7x |
+| 50 | 0.45 | 0.19 | 2.3x | 1.9x |
+| 64 | 0.70 | 0.40 | 1.7x | 1.3x |
+| 96 | 0.60 | 0.30 | 2.0x | 1.7x |
+| 100 | 0.49 | 0.22 | 2.2x | 2.1x |
+| 128 | 0.75 | 0.41 | 1.8x | 1.7x |
+| 200 | 0.56 | 0.28 | 2.0x | 2.2x |
+| 256 | 0.86 | 0.41 | 2.1x | 2.1x |
+
+The fixed-size prototype kernels in `prototypes/sizes.cu` are faster than the package at many of these sizes (for example 1.02 at size 64 in large batches), so there is room to improve.
 
 From size 512 up, use [GEMMul8](https://github.com/RIKEN-RCCS/GEMMul8), which was far faster there.
 

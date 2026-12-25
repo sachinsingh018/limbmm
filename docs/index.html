@@ -85,11 +85,12 @@ footer{background:var(--cream);color:#2a0713}
 <div class="it"><h3>Infinity becomes “not a number”</h3><p>It affects every result that uses that row.</p></div>
 <div class="it"><h3>One pass covers 256 terms</h3><p>Past that, the running totals could overflow, so longer sums need several passes and extra rounding.</p></div></div>
 <div><h2>What’s been tested</h2>
+<div class="it"><h3>The package is slower than the chart</h3><p>The chart shows the fixed-size prototypes. The installable package beats PyTorch by 1.4 to 4.4 times in large batches from size 32 to 256, but loses in small batches of size 32.</p></div>
 <div class="it"><h3>185 matrix shapes</h3><p>From 1×1 to 500×500, the prototype passed them all, with values from about 1e-90 to 1e90, zeros, infinity and “not a number”.</p></div>
 <div class="it"><h3>Smaller error than cuBLAS</h3><p>At every size tested, on evenly scaled random data. Uneven rows can be much worse.</p></div>
 <div class="it"><h3>Zero FP64 instructions</h3><p>Checked in the compiled kernels behind the chart.</p></div>
 <div class="it"><h3>Any size works</h3><p>A flexible version beat Google Colab’s cuBLAS 13.1 at all 23 sizes tried, from 8 to 256. It can be slower than the fixed-size versions in the chart above.</p></div>
-<div class="it"><h3>Still to test</h3><p>The speed of the installable package, any GPU besides the L4, and the in-between sizes against newer libraries.</p></div></div></div></section>
+<div class="it"><h3>Still to test</h3><p>Any GPU besides the L4, and the in-between sizes against newer libraries.</p></div></div></div></section>
 
 <footer><div class="in"><h2>The simple idea beat the fancy one</h2><p>The first design used Tensor Cores, the chip’s AI hardware. Splitting numbers up and gluing them back together ate most of the gain. Plain integer math was 23 to 27% faster at the first size compared, so the project switched.</p>
 <p><small>Built with help from Claude, an AI assistant, for code, tests and this page. Rival projects: <a href="https://github.com/RIKEN-RCCS/GEMMul8">GEMMul8</a> and <a href="https://github.com/icl-utk-edu/magma">MAGMA</a>.</small></p></div></footer>
