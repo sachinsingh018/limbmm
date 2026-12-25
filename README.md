@@ -9,7 +9,16 @@ b = torch.randn(1000, 50, 50, dtype=torch.float64, device="cuda")
 c = limbmm.matmul(a, b)
 ```
 
-Install on Linux with the CUDA Toolkit: `pip install .` (set `LIMBMM_ARCH=sm_89` to pick a GPU by hand). Test: `pytest tests`.
+## Install
+
+You need Linux, an NVIDIA GPU (Ampere or newer) and the CUDA Toolkit, because `nvcc` compiles the kernel during the install:
+
+```
+pip install git+https://github.com/sachinsingh018/limbmm
+```
+
+Set `LIMBMM_ARCH=sm_89` to pick a GPU by hand. To run the tests, clone the repo and run `pytest tests`.
+
 Needs an Ampere GPU or newer. Only tested on an L4. Older cards such as the T4 have too little shared memory and give an error.
 
 ## Read this first: badly scaled data
