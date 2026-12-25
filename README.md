@@ -67,3 +67,7 @@ From size 512 up, use [GEMMul8](https://github.com/RIKEN-RCCS/GEMMul8), which wa
 - `checks/`: simulations that need no GPU
 
 Built with help from an AI assistant (Claude).
+
+## License
+
+MIT, see `LICENSE`.
