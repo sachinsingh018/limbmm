@@ -1,14 +1,32 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "limbmm"
 version = "0.1.0"
-description = "Fast batched double-precision matrix multiply for GPUs with slow FP64"
+description = "Fast batched double-precision matrix multiply for NVIDIA GPUs with slow FP64, using integer math"
 readme = "README.md"
 requires-python = ">=3.9"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Sachin Singh"}]
+keywords = ["gpu", "cuda", "fp64", "double precision", "matrix multiplication", "batched", "dgemm", "pytorch", "cupy"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.urls]
+Homepage = "https://sachinsingh018.github.io/limbmm/"
+Source = "https://github.com/sachinsingh018/limbmm"
+Issues = "https://github.com/sachinsingh018/limbmm/issues"
 
 [project.optional-dependencies]
 test = ["pytest", "numpy", "torch"]

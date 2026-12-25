@@ -1,0 +1,39 @@
+# Compiles the package and runs the tests that need no GPU. GitHub's free machines have no GPU,
+# so this does NOT check results or speed on real hardware.
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the CUDA compiler
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nvidia-cuda-toolkit && nvcc --version
+      - name: Build and check the source package
+        run: |
+          python -m pip install -q build twine
+          python -m build --sdist
+          python -m twine check --strict dist/*
+          tar tzf dist/*.tar.gz
+      - name: Install from the source package
+        run: python -m pip install -v dist/*.tar.gz 2>&1 | tail -25
+      - name: Run the tests that need no GPU
+        run: |
+          python -m pip install -q pytest numpy
+          python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          cp -r tests /tmp/tests && cd /tmp
+          python -c "import limbmm; limbmm._load(); print('library loads')"
+          python -m pytest -q -rs tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/

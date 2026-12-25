@@ -1,0 +1,2 @@
+include limbmm/*.cu limbmm/*.h
+recursive-include tests *.py
