@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limbmm"
+version = "0.1.0"
+description = "Fast batched double-precision matrix multiply for GPUs with slow FP64"
+readme = "README.md"
+requires-python = ">=3.9"
+
+[project.optional-dependencies]
+test = ["pytest", "numpy", "torch"]
+
+[tool.setuptools]
+packages = ["limbmm"]
+
+[tool.setuptools.package-data]
+limbmm = ["*.cu", "*.h"]

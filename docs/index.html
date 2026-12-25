@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small matrix kernel</title>
+<meta name="claude:search" content="An interactive explainer about a GPU kernel that multiplies batches of small matrices in double precision using only integer math. Readers compare its answers with ordinary math, play a step-by-step animation of the method, and explore measured speeds against cuBLAS on an NVIDIA L4. Dark plum and rose, with a tilted glowing chip and large type.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#170b1d;--card:#27152f;--line:#4b3355;--ink:#fff6f3;--soft:#cbb6cf;--rose:#ff7690;--cream:#ffdcbc}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(56px,8vw,120px) max(5vw,18px)}.in{max-width:1200px;margin:auto}
+h1,h2,h3{font-weight:500;letter-spacing:-.04em;line-height:1;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,7.4vw,96px)}h2{font-size:clamp(34px,5vw,64px);max-width:16ch}h3{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+p{margin:16px 0 0;max-width:58ch}.soft{color:var(--soft)}small{font-size:14px}a{color:inherit;text-underline-offset:3px}
+button{font:500 16px Geist,sans-serif;min-height:46px;padding:0 20px;border-radius:99px;border:0;background:var(--card);color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
+button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+header{position:relative;min-height:min(860px,94vh);display:grid;align-items:center;overflow:clip;padding-block:48px}
+header .in{width:100%;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center}
+.tag{display:inline-block;padding:6px 14px;border-radius:99px;background:var(--card);font-size:14px;margin-bottom:26px}
+header p{font-size:clamp(17px,1.6vw,21px);max-width:42ch}.go{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;margin-top:28px;border-radius:99px;background:var(--rose);color:#2a0713;font-weight:600;text-decoration:none}.go:hover{background:var(--cream)}
+.stage{perspective:1100px;padding:0 0 44px}.die{transform:rotateX(50deg) rotateZ(-34deg);display:grid;grid-template-columns:repeat(13,1fr);gap:6px;padding:20px;border-radius:22px;background:#321a3c;box-shadow:-10px 14px 0 #0c0510;width:min(88%,430px);margin:auto}
+.die i{aspect-ratio:1;border-radius:20%;background:var(--rose);animation:p 3.6s ease-in-out infinite;animation-delay:calc(var(--d)*-1s)}.die i.f{background:var(--ink);animation:none;box-shadow:0 0 0 3px #fff6f355}
+@keyframes p{0%,100%{opacity:.28}50%{opacity:1}}
+.cap{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:center;margin-top:8px;font-size:15px}.cap b{font-weight:600}.cap span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;background:var(--c)}
+.duel{background:var(--card);border-radius:32px;padding:clamp(20px,4vw,52px);margin-top:36px}
+.duel .pills button[aria-pressed=false]{background:var(--bg)}.duel .pills button[aria-pressed=false]:hover{background:var(--line)}.eq sup{font-size:.55em;line-height:0}.eq{font-size:clamp(28px,5.6vw,68px);letter-spacing:-.04em;line-height:1.1;margin:30px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.side{border-radius:22px;padding:22px 24px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;min-height:220px;transition:background .3s,color .3s}
+.side output{font-size:clamp(72px,13vw,168px);line-height:.95;letter-spacing:-.06em;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.side output.long{font-size:clamp(20px,3.2vw,42px);letter-spacing:-.03em;line-height:1.15}
+.side.win{background:var(--rose);color:#2a0713}.side small{font-weight:600}.own{display:grid;gap:10px;margin-top:22px;max-width:520px}.own[hidden]{display:none}.own div{display:grid;grid-template-columns:1fr 18px 1fr;gap:8px;align-items:center;text-align:center}
+input{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font:500 18px Geist,sans-serif;padding:0 16px}#say{min-height:3.2em;margin-top:20px}
+.mach{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:44px}
+.st{display:grid;gap:6px;margin-top:18px}.st button{border-radius:20px;text-align:left;padding:16px 20px;background:none;display:block;color:var(--soft);font-weight:400;line-height:1.45}.st button b{display:block;font:500 22px/1.2 Geist;letter-spacing:-.02em;color:var(--ink);margin-bottom:4px}.st button[aria-pressed=true]{background:var(--card);color:var(--ink)}.st button:hover{background:var(--card)}
+.play{background:var(--rose);color:#2a0713;font-weight:600}.play:hover{background:var(--cream)}
+.box{display:grid;grid-template-columns:1fr 2.2fr 1.5fr;grid-template-rows:74px 2fr 1.2fr auto;gap:8px;min-height:460px;font-size:clamp(20px,3vw,34px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.box>*{display:grid;place-items:center;border-radius:18px;transition:opacity .45s,transform .45s,border-radius .45s}.hi{background:var(--rose);color:#2a0713}.lo{background:var(--cream);color:#2a0713}.mix{background:linear-gradient(135deg,var(--rose) 50%,var(--cream) 50%);color:#2a0713}.mix span{background:var(--bg);color:var(--ink);padding:2px 12px;border-radius:99px;font-size:.8em}
+.whole{background:var(--ink);color:var(--bg);opacity:0}.sum{grid-column:1/-1;background:var(--ink);color:var(--bg);padding:14px 10px;text-align:center;line-height:1.2}.sum small{letter-spacing:0;display:block}
+[data-s="0"] .whole{opacity:1}[data-s="0"] .pc,[data-s="0"] .pr,[data-s="1"] .pr{opacity:.07;transform:scale(.94)}[data-s="0"] .sum,[data-s="1"] .sum,[data-s="2"] .sum{opacity:.07}[data-s="3"] .pr{border-radius:40px}
+.res{background:var(--rose);color:#2a0713}.res .pills button{background:#2a071318;color:inherit}.res .pills button[aria-pressed=true]{background:#2a0713;color:var(--ink)}.res :focus-visible{outline-color:#2a0713}
+.rg{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(28px,5vw,72px);align-items:end;margin-top:40px}.huge{font-size:clamp(110px,17vw,230px);line-height:.82;letter-spacing:-.045em;font-weight:500;font-variant-numeric:tabular-nums}
+.ch{position:relative;display:grid;grid-template-columns:repeat(8,1fr);height:380px}.ch::after{content:"FP64 hardware limit, 0.473";position:absolute;inset:auto 0 calc(34px + (100% - 34px)*.394);border-top:2px dashed #2a0713;font-size:13px;font-weight:600;padding:0;text-align:left;line-height:0;pointer-events:none;color:transparent}
+.ch button{height:100%;padding:0 clamp(2px,.6vw,8px);border-radius:14px;background:none;color:inherit;display:grid;grid-template-rows:1fr 34px;font-size:15px}.ch button:hover{background:#2a071312}.ch button[aria-pressed=true]{background:#2a071320;color:inherit;font-weight:600}
+.cols{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}.cols i{width:min(40%,26px);border-radius:4px 4px 0 0;background:#2a0713;transition:height .4s}.cols i+i{background:#fff6f3}.ch span{align-self:center}
+.lg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;margin-bottom:14px}.lg span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:var(--c)}.lg .d::before{height:0;border-top:2px dashed;border-radius:0;background:none;width:20px;vertical-align:4px}
+.zones{display:grid;grid-template-columns:1fr 2.6fr 1.4fr;gap:8px;margin-top:44px}.z{border-radius:24px;padding:24px;background:var(--card);min-height:270px;display:flex;flex-direction:column;justify-content:space-between}.z b{font-size:clamp(28px,4vw,54px);font-weight:500;letter-spacing:-.04em;line-height:1}.z p{font-size:16px}.z.w{background:var(--cream);color:#2a0713}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,90px)}.two h2{font-size:clamp(30px,3.6vw,46px)}.it{padding:20px 0;border-bottom:1px solid var(--line)}.it p{margin-top:4px;color:var(--soft)}
+footer{background:var(--cream);color:#2a0713}
+@media(max-width:900px){header .in,.mach,.rg,.two{grid-template-columns:minmax(0,1fr)}.die{width:min(78%,380px)}header{min-height:0}.zones{grid-template-columns:minmax(0,1fr)}.z{min-height:0;gap:18px}}
+@media(max-width:520px){.vs{grid-template-columns:minmax(0,1fr)}.side{min-height:150px}.box{min-height:380px}.ch{height:300px}.ch button{font-size:13px}.duel{border-radius:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.die i{opacity:.8}}
+</style></head><body>
+<header><div class="in"><div><span class="tag">Private draft, code not released yet</span>
+<h1>Precise math on GPUs that weren’t built for it</h1>
+<p class="soft">A small GPU program that multiplies thousands of small matrices at high precision, using only whole-number math.</p>
+<a class="go" href="#duel">See it beat ordinary math</a></div>
+<div><div class="stage"><div class="die" id="die" role="img" aria-label="128 rough-math multiply-adds per tick next to 2 precise ones"></div></div>
+<div class="cap"><span style="--c:var(--rose)"><b>128</b> rough (FP32)</span><span style="--c:var(--ink)"><b>2</b> precise (FP64)</span></div><p class="soft" style="font-size:15px;text-align:center;margin:8px auto 0">Multiply-adds per clock tick in one of the NVIDIA L4’s 58 processor sections. The precise ones are the bottleneck.</p></div></div></header>
+
+<section id="duel" style="padding-top:clamp(40px,5vw,72px)"><div class="in"><h2>Same sum, two answers</h2><div class="duel"><div class="pills" id="pre"></div>
+<div class="eq" id="eq"></div><div class="own" id="own" hidden></div>
+<div class="vs" style="margin-top:22px"><div class="side" id="sF"><small>Ordinary double precision</small><output id="oF"></output></div><div class="side" id="sI"><small>This method</small><output id="oI"></output></div></div>
+<p id="say" aria-live="polite"></p><p class="soft" style="margin:0"><small>Exact answer, rounded once: <span id="oE"></span>. For the number range it accepts, the demo follows the same steps as the GPU code.</small></p></div></div></section>
+
+<section><div class="in"><h2>The trick is long multiplication</h2><p class="soft">You did this at school. Here it is with 47 × 86. The kernel does the same thing with 54-bit numbers cut into 27-bit pieces.</p>
+<div class="mach"><div><button class="play" id="play">Play the steps</button><div class="st" id="st"></div></div>
+<div class="box" id="box" data-s="3" aria-label="47 times 86 split into 3,200, 240, 560 and 42, which add up to 4,042" role="img">
+<div style="grid-area:1/1"></div><div class="hi pc" style="grid-area:1/2">80</div><div class="lo pc" style="grid-area:1/3">6</div><div class="whole" style="grid-area:1/2/2/4">86</div>
+<div class="hi pc" style="grid-area:2/1">40</div><div class="lo pc" style="grid-area:3/1">7</div><div class="whole" style="grid-area:2/1/4/2">47</div>
+<div class="hi pr" style="grid-area:2/2">3,200</div><div class="mix pr" style="grid-area:2/3"><span>240</span></div><div class="mix pr" style="grid-area:3/2"><span>560</span></div><div class="lo pr" style="grid-area:3/3">42</div>
+<div class="sum" style="grid-row:4"><span>4,042</span><small>3,200 + 240 + 560 + 42</small></div></div></div></div></section>
+
+<section class="res"><div class="in"><h2>Faster than NVIDIA’s own library</h2><p>Tested against cuBLAS 13.11 at eight matrix sizes. Tap a size.</p>
+<div class="pills" style="margin-top:24px"><button id="mD">Large batches</button><button id="mL">Batches that fit in cache</button></div>
+<div class="rg"><div aria-live="polite"><div class="huge" id="x"></div><p id="xt"></p></div>
+<div><div class="lg"><span style="--c:#2a0713">This kernel</span><span style="--c:#fff6f3">cuBLAS 13.11, best of 3 modes</span><span class="d">Most the FP64 hardware can do, 0.473</span></div><div class="ch" id="ch"></div></div></div>
+<p><small>Speeds in TFLOPS, or trillions of operations per second. NVIDIA L4 on Google Colab, December 2026. Square matrices, random data, median of repeated runs, preparation time included. Where runs differed, this kernel’s slowest result is shown.</small></p></div></section>
+
+<section><div class="in"><h2>When to use it, and when not to</h2><div class="zones">
+<div class="z"><b>16</b><div><h3>Too close to call</h3><p class="soft">MAGMA’s small kernel reaches 0.32 TFLOPS in large batches. This one reaches 0.34.</p></div></div>
+<div class="z w"><b>32 to 256</b><div><h3>Use this kernel</h3><p>1.8 times MAGMA’s small kernel at size 32. About 1.5 times GEMMul8 at size 256, where GEMMul8 ran one matrix per call because it has no batch mode. That run used a different timer and batch size, so treat it as rough.</p></div></div>
+<div class="z"><b>512 and up</b><div><h3>Use GEMMul8</h3><p class="soft">It reached 2.6 TFLOPS at 512 and 5.3 at 4096. This kernel was not timed at that size.</p></div></div></div></div></section>
+
+<section style="padding-top:0"><div class="in two"><div><h2>Know the limits</h2>
+<div class="it"><h3>Uneven rows lose digits</h3><p>If a row mixes huge and tiny values, the tiny ones get trimmed or vanish. [1e20, 1] · [1e-20, 1] should be 2, and this method gives 0. Ordinary FP64 gets it right.</p></div>
+<div class="it"><h3>Extremely tiny numbers become 0</h3><p>That starts around 10<sup>-308</sup>.</p></div>
+<div class="it"><h3>Infinity becomes “not a number”</h3><p>It affects every result that uses that row.</p></div>
+<div class="it"><h3>One pass covers 256 terms</h3><p>Past that, the running totals could overflow, so longer sums need several passes and extra rounding.</p></div></div>
+<div><h2>What’s been tested</h2>
+<div class="it"><h3>185 matrix shapes</h3><p>From 1×1 to 500×500, the prototype passed them all, with values from about 1e-90 to 1e90, zeros, infinity and “not a number”.</p></div>
+<div class="it"><h3>Smaller error than cuBLAS</h3><p>At every size tested, on evenly scaled random data. Uneven rows can be much worse.</p></div>
+<div class="it"><h3>Zero FP64 instructions</h3><p>Checked in the compiled kernels behind the chart.</p></div>
+<div class="it"><h3>Any size works</h3><p>A flexible version beat Google Colab’s cuBLAS 13.1 at all 23 sizes tried, from 8 to 256. It can be slower than the fixed-size versions in the chart above.</p></div>
+<div class="it"><h3>Still to test</h3><p>The speed of the installable package, any GPU besides the L4, and the in-between sizes against newer libraries.</p></div></div></div></section>
+
+<footer><div class="in"><h2>The simple idea beat the fancy one</h2><p>The first design used Tensor Cores, the chip’s AI hardware. Splitting numbers up and gluing them back together ate most of the gain. Plain integer math was 23 to 27% faster at the first size compared, so the project switched.</p>
+<p><small>Built with help from Claude, an AI assistant, for code, tests and this page. Rival projects: <a href="https://github.com/RIKEN-RCCS/GEMMul8">GEMMul8</a> and <a href="https://github.com/icl-utk-edu/magma">MAGMA</a>.</small></p></div></footer>
+<script>{
+const $=i=>document.getElementById(i),F=new Float64Array(1),U=new BigUint64Array(F.buffer),abs=v=>v<0n?-v:v;
+// a double as whole number m times 2^(E-1076), with m up to 54 bits (same as cv in the kernel)
+const parts=x=>{F[0]=x;const u=U[0],E=Number(u>>52n&2047n);return{E,m:E?((u&0xfffffffffffffn)|1n<<52n)<<1n:0n,neg:u>>63n}};
+const pow=(x,e)=>{while(e>1000){x*=2**1000;e-=1000}while(e<-1000){x*=2**-1000;e+=1000}return x*2**e};
+const round=(v,e)=>{if(!v)return 0;let u=abs(v),z=u.toString(2).length-70;if(z>0){const s=BigInt(z),r=u&((1n<<s)-1n);u=u>>s|(r?1n:0n);e+=z}return pow(Number(u),e)*(v<0n?-1:1)};
+const exact=(a,b)=>{let s=0n;a.forEach((x,i)=>{const p=parts(x),q=parts(b[i]),t=p.m*q.m<<BigInt(p.E+q.E);s+=p.neg^q.neg?-t:t});return round(s,-2152)};
+const cut=(x,Em)=>{const p=parts(x),d=BigInt(Math.min(Em-p.E,63));let m=p.m+((1n<<d)>>1n)>>d;if(p.neg)m=-m;return[m&0x7ffffffn,m>>27n]};
+const ours=(a,b)=>{const EA=Math.max(...a.map(x=>parts(x).E)),EB=Math.max(...b.map(x=>parts(x).E));let c0=0n,c1=0n,c2=0n;a.forEach((x,i)=>{const[al,ah]=cut(x,EA),[bl,bh]=cut(b[i],EB);c0+=al*bl;c1+=al*bh+ah*bl;c2+=ah*bh});return round(c0+(c1<<27n)+(c2<<54n),EA+EB-2152)};
+const P=[['Big numbers cancel',[1e16,1,-1e16],[1,1,1],'10<sup>16</sup> + 1 − 10<sup>16</sup>'],['Everyday decimals',[.1,.2,.3],[1,1,1],'0.1 + 0.2 + 0.3'],['Where it fails',[1e20,1,-1e20],[1,1,1],'10<sup>20</sup> + 1 − 10<sup>20</sup>']];
+let cur=0;const ids=['a0','b0','a1','b1','a2','b2'];
+$('die').innerHTML=Array.from({length:130},(_,i)=>i===58||i===59?'<i class="f"></i>':`<i style="--d:${((i%13)*.17+(i/13|0)*.23).toFixed(2)}"></i>`).join('');
+$('pre').innerHTML=[...P.map(p=>p[0]),'Try your own'].map((t,i)=>`<button id="p${i}">${t}</button>`).join('');
+$('own').innerHTML=[0,1,2].map(i=>`<div><input id="a${i}" aria-label="Pair ${i+1}, first number"><span>×</span><input id="b${i}" aria-label="Pair ${i+1}, second number"></div>`).join('');
+const put=(id,v)=>{const t=String(v),o=$(id);o.textContent=t;o.className=t.length>4?'long':''};
+const calc=()=>{const g=k=>[0,1,2].map(i=>$(k+i).value.trim()===''?NaN:Number($(k+i).value)),a=g('a'),b=g('b'),own=cur===3;
+ for(let i=0;i<4;i++)$('p'+i).setAttribute('aria-pressed',i===cur);$('own').hidden=!own;$('eq').hidden=own;if(!own)$('eq').innerHTML=P[cur][3];
+ if(![...a,...b].every(x=>Number.isFinite(x)&&(x===0||Math.abs(x)>1e-100&&Math.abs(x)<1e100))){for(const o of['oF','oI'])put(o,'?');$('oE').textContent='?';$('sF').className=$('sI').className='side';$('say').textContent='Enter six numbers. This demo takes sizes from 1e-100 to 1e100.';return}
+ const e=exact(a,b),f=a.reduce((s,x,i)=>s+x*b[i],0),o=ours(a,b);put('oF',f);put('oI',o);$('oE').textContent=e;$('sF').className='side'+(f===e?' win':'');$('sI').className='side'+(o===e?' win':'');
+ $('say').textContent=o===e&&f!==e?'This method is right. Ordinary math rounded along the way and drifted, while this one rounded once, at the end.':o===e?'Both are right here.':f===e?'Ordinary math wins this one. Lining up with the biggest number in the row trimmed some digits here.':'Both miss. Lining up with the biggest number in the row trimmed the smaller ones too far.'};
+const pick=i=>{cur=i;if(i<3)[0,1,2].forEach(j=>{$('a'+j).value=P[i][1][j];$('b'+j).value=P[i][2][j]});else{const v=[1.1,3,2.2,5,-3.3,7];ids.forEach((d,j)=>$(d).value=v[j])}calc()};
+for(let i=0;i<4;i++)$('p'+i).onclick=()=>pick(i);$('own').addEventListener('input',calc);pick(0);
+const S=[['Line up the row','Scale each row by its biggest number, so every value becomes a whole number. Smaller values can lose their last digits here.'],['Cut each number in two','A high piece and a low piece. Small pieces fit the chip’s ordinary integer slots.'],['Multiply the pieces','Two pieces times two pieces makes four small products. Each keeps its full result.'],['Add, then round once','All the adding is exact. Rounding happens a single time, at the very end.']];
+$('st').innerHTML=S.map((s,i)=>`<button id="s${i}"><b>${s[0]}</b>${s[1]}</button>`).join('');
+let tm;const step=n=>{$('box').dataset.s=n;S.forEach((_,i)=>$('s'+i).setAttribute('aria-pressed',i===n))};S.forEach((_,i)=>$('s'+i).onclick=()=>{clearInterval(tm);step(i)});
+$('play').onclick=()=>{clearInterval(tm);let n=0;step(0);tm=setInterval(()=>{step(++n);if(n>2)clearInterval(tm)},1500)};step(3);
+const N=[16,32,48,64,96,128,192,256],D={D:[[.335,.67,.76,1.02,.85,.91,.93,.99],[.088,.374,.227,.403,.306,.408,.409,.41]],L:[[.485,.75,.62,.91,.85,1.04,1.07,1.13],[.085,.349,.21,.38,.291,.388,.377,.375]]};
+let mode='D',sel=3;$('ch').innerHTML=N.map((n,i)=>`<button id="c${i}"><div class="cols"><i></i><i></i></div><span>${n}</span></button>`).join('');
+const draw=()=>{const[a,b]=D[mode];$('mD').setAttribute('aria-pressed',mode==='D');$('mL').setAttribute('aria-pressed',mode==='L');N.forEach((n,i)=>{const c=$('c'+i),z=c.querySelectorAll('i');z[0].style.height=a[i]/1.2*100+'%';z[1].style.height=b[i]/1.2*100+'%';c.setAttribute('aria-pressed',i===sel);c.setAttribute('aria-label',`Size ${n}: this kernel ${a[i]}, cuBLAS ${b[i]} TFLOPS`)});
+ $('x').textContent=(a[sel]/b[sel]).toFixed(1)+'×';$('xt').innerHTML=`the speed of cuBLAS at size <b>${N[sel]}</b><br>${a[sel].toFixed(2)} against ${b[sel].toFixed(2)} TFLOPS`};
+N.forEach((_,i)=>$('c'+i).onclick=()=>{sel=i;draw()});$('mD').onclick=()=>{mode='D';draw()};$('mL').onclick=()=>{mode='L';draw()};draw();
+const h=window.claude?.hot;h?.snapshot?.(()=>({cur,v:ids.map(i=>$(i).value),mode,sel}));h?.ready?.(d=>{if(!d?.v)return;cur=d.cur;ids.forEach((i,k)=>$(i).value=d.v[k]);mode=d.mode;sel=d.sel;calc();draw()});
+}</script></body></html>
